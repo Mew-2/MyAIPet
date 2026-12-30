@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Resources\Icons\sigewinne.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,9 +23,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Resources\SequenceFrame\**\*.gif">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Resource Include="Resources\Icons\sigewinne.ico" />
   </ItemGroup>
 
   <ItemGroup>

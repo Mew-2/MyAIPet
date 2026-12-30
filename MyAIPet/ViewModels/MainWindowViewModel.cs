@@ -29,8 +29,15 @@ namespace MyAIPet.ViewModels
         private bool _isWaitingForNext;
         private CancellationTokenSource? _chatCts;
         private string _currentEmotion = "normal";
+        private bool _isDoNotDisturb;
 
         public double ScaleX => ScaleRatio * _direction;
+
+        public bool IsDoNotDisturb
+        {
+            get => _isDoNotDisturb;
+            private set => SetProperty(ref _isDoNotDisturb, value);
+        }
 
         public string CurrentEmotion
         {
@@ -92,7 +99,7 @@ namespace MyAIPet.ViewModels
         public DelegateCommand BubbleClickCommand { get; }
         public DelegateCommand ToggleBubbleCommand { get; }
 
-        public MainWindowViewModel(IAnimationService animationService, IChatService chatService, IMemoryService memoryService, ChatBubbleViewModel chatBubble)
+        public MainWindowViewModel(IAnimationService animationService, IChatService chatService, ChatBubbleViewModel chatBubble)
         {
             _animationService = animationService;
             _chatService = chatService;
@@ -141,7 +148,7 @@ namespace MyAIPet.ViewModels
 
         private async Task SendMessageAsync()
         {
-            if (string.IsNullOrWhiteSpace(InputText) || !IsInputEnabled || _chatService == null)
+            if (IsDoNotDisturb || string.IsNullOrWhiteSpace(InputText) || !IsInputEnabled || _chatService == null)
                 return;
 
             var userMessage = InputText.Trim();
@@ -208,7 +215,7 @@ namespace MyAIPet.ViewModels
 
         private void OnBubbleClick()
         {
-            if (ChatBubble == null) return;
+            if (IsDoNotDisturb || ChatBubble == null) return;
 
             if (ChatBubble.IsTyping)
             {
@@ -240,7 +247,35 @@ namespace MyAIPet.ViewModels
 
         private void OnToggleBubble()
         {
+            if (IsDoNotDisturb) return;
             IsInputVisible = !IsInputVisible;
+        }
+
+        public async Task<List<ChatHistoryMessage>> GetHistoryAsync(int limit = 50)
+        {
+            if (_chatService == null)
+            {
+                return new List<ChatHistoryMessage>();
+            }
+
+            return await _chatService.GetHistoryAsync(limit);
+        }
+
+        public void SetDoNotDisturb(bool enabled)
+        {
+            IsDoNotDisturb = enabled;
+            if (enabled)
+            {
+                IsInputVisible = false;
+                CancelChat();
+            }
+        }
+
+        public void OnPrivacyHidden()
+        {
+            IsInputVisible = false;
+            InputText = string.Empty;
+            CancelChat();
         }
 
         public void CancelChat()
@@ -250,6 +285,8 @@ namespace MyAIPet.ViewModels
             IsChatting = false;
             IsInputEnabled = true;
             _pendingSentences.Clear();
+            _currentSentenceIndex = 0;
+            _isWaitingForNext = false;
         }
 
         public override void Destroy()

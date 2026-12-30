@@ -8,10 +8,12 @@
     xmlns:prism="http://prismlibrary.com/"
     xmlns:converters="clr-namespace:MyAIPet.Converters"
     Title="MainWindow"
+    Icon="pack://application:,,,/Resources/Icons/sigewinne.ico"
     prism:ViewModelLocator.AutoWireViewModel="True"
     AllowsTransparency="True"
     Background="Transparent"
     SizeToContent="WidthAndHeight"
+    ShowInTaskbar="False"
     Topmost="True"
     WindowStyle="None"
     MouseLeftButtonDown="Window_MouseLeftButtonDown"
@@ -24,6 +26,8 @@
     -->
     <Window.ContextMenu>
         <ContextMenu>
+            <MenuItem Header="隐藏到托盘" Click="MenuItem_Hide_Click"/>
+            <MenuItem Header="对话记录" Click="MenuItem_History_Click"/>
             <MenuItem Header="对话" Command="{Binding ToggleBubbleCommand}"/>
             <Separator/>
             <MenuItem Header="五子棋" Click="MenuItem_Gobang_Click"/>

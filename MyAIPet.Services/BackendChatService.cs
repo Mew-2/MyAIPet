@@ -17,21 +17,13 @@ public class BackendChatService : IChatService
 
     public event Action<string, int>? OnEmotionChanged;
 
-    public BackendChatService(string baseUrl = "http://localhost:8000")
+    public BackendChatService(string baseUrl)
     {
         _httpClient = new HttpClient
         {
             BaseAddress = new Uri(baseUrl.TrimEnd('/')),
             Timeout = TimeSpan.FromSeconds(TimeoutSeconds)
         };
-    }
-
-    public void SetPersonalityPrompt(string prompt)
-    {
-    }
-
-    public void ClearHistory()
-    {
     }
 
     public async Task<List<string>> SendMessageWithHistoryAsync(string userMessage, CancellationToken cancellationToken = default)
@@ -84,6 +76,43 @@ public class BackendChatService : IChatService
         return string.IsNullOrWhiteSpace(reply)
             ? new List<string> { GetFallbackReply() }
             : SplitSentences(reply);
+    }
+
+    public async Task<List<ChatHistoryMessage>> GetHistoryAsync(int limit = 50, CancellationToken cancellationToken = default)
+    {
+        using var response = await _httpClient.GetAsync($"/history?limit={limit}", cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var json = await response.Content.ReadAsStringAsync(cancellationToken);
+        using var document = JsonDocument.Parse(json);
+        var messages = new List<ChatHistoryMessage>();
+
+        if (document.RootElement.TryGetProperty("messages", out var array) &&
+            array.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in array.EnumerateArray())
+            {
+                messages.Add(new ChatHistoryMessage
+                {
+                    Role = ReadString(item, "role"),
+                    Content = ReadString(item, "content"),
+                    CreatedAt = ReadString(item, "created_at")
+                });
+            }
+        }
+
+        return messages;
+    }
+
+    private static string ReadString(JsonElement element, string propertyName)
+    {
+        if (element.TryGetProperty(propertyName, out var value) &&
+            value.ValueKind == JsonValueKind.String)
+        {
+            return value.GetString() ?? string.Empty;
+        }
+
+        return string.Empty;
     }
 
     private static bool TryGetString(Dictionary<string, object?> dict, string key, out string value)
